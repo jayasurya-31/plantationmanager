@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Plantation Manager — High Ranges Kerala</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --forest: #1a3a2a; --leaf: #2d6a4f; --moss: #40916c;
+      --sage: #74c69d;   --cream: #faf7f2; --bark: #8b5e3c;
+      --amber: #d4a017;  --spice: #c0392b; --charcoal: #1c1c1e;
+    }
+    * { box-sizing: border-box; }
+    body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(--charcoal); }
+    h1,h2,h3,.serif { font-family: 'Playfair Display', serif; }
+    .sidebar { background: var(--forest); min-height: 100vh; }
+    .nav-item { transition: all 0.2s; border-left: 3px solid transparent; }
+    .nav-item:hover { background: rgba(116,198,157,0.12); border-left-color: rgba(116,198,157,0.5); }
+    .nav-item.active { background: rgba(116,198,157,0.2); border-left-color: var(--sage); }
+    .card { background: white; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.07); }
+    .btn-primary { background: var(--leaf); color: white; }
+    .btn-primary:hover { background: var(--forest); }
+    .btn-danger { background: #fee2e2; color: #b91c1c; }
+    .btn-danger:hover { background: #fecaca; }
+    .btn-edit { background: #fef9c3; color: #854d0e; }
+    .btn-edit:hover { background: #fef08a; }
+    .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; }
+    .badge-rubber      { background:#e8f5e9; color:#2e7d32; }
+    .badge-cardamom    { background:#f3e5f5; color:#7b1fa2; }
+    .badge-pepper      { background:#fce4ec; color:#880e4f; }
+    .badge-nutmeg      { background:#fff3e0; color:#e65100; }
+    .badge-clove       { background:#e3f2fd; color:#1565c0; }
+    .badge-turmeric    { background:#fffde7; color:#f57f17; }
+    .badge-ginger      { background:#fbe9e7; color:#bf360c; }
+    input,select,textarea { border:1px solid #d1d5db; border-radius:8px; padding:8px 12px; width:100%; font-family:'DM Sans',sans-serif; font-size:14px; }
+    input:focus,select:focus { outline:none; border-color:var(--moss); box-shadow:0 0 0 2px rgba(64,145,108,0.15); }
+    .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:50; display:flex; align-items:center; justify-content:center; }
+    .modal { background:white; border-radius:16px; padding:28px; width:90%; max-width:500px; max-height:90vh; overflow-y:auto; }
+    table { border-collapse:collapse; width:100%; }
+    th { background:#f8faf8; font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:0.04em; color:#6b7280; }
+    td,th { padding:10px 14px; text-align:left; border-bottom:1px solid #f0f0f0; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background:#fafff8; }
+    .section { display:none; }
+    .section.active { display:block; }
+    .action-cell { display:flex; gap:6px; }
+  </style>
+</head>
+<body>
+<div class="flex min-h-screen">
+
+  <!-- Sidebar -->
+  <aside class="sidebar w-60 flex-shrink-0 flex flex-col py-6">
+    <div class="px-6 mb-8">
+      <div class="flex items-center gap-2 mb-1">
+        <span style="font-size:22px">🌿</span>
+        <span class="serif text-white font-bold text-xl">PlantationMgr</span>
+      </div>
+      <p class="text-xs" style="color:var(--sage)">High Ranges, Kerala</p>
+    </div>
+    <nav class="flex flex-col gap-1 px-3">
+      <button onclick="showSection('dashboard')"   class="nav-item active text-left px-4 py-3 rounded-lg text-white flex items-center gap-3 text-sm font-medium" data-section="dashboard">   <span>📊</span> Dashboard</button>
+      <button onclick="showSection('harvests')"    class="nav-item text-left px-4 py-3 rounded-lg text-white flex items-center gap-3 text-sm font-medium" data-section="harvests">    <span>🌾</span> Harvests</button>
+      <button onclick="showSection('sales')"       class="nav-item text-left px-4 py-3 rounded-lg text-white flex items-center gap-3 text-sm font-medium" data-section="sales">       <span>💰</span> Sales</button>
+      <button onclick="showSection('fertilizers')" class="nav-item text-left px-4 py-3 rounded-lg text-white flex items-center gap-3 text-sm font-medium" data-section="fertilizers"> <span>🪣</span> Fertilizers</button>
+      <button onclick="showSection('report')"      class="nav-item text-left px-4 py-3 rounded-lg text-white flex items-center gap-3 text-sm font-medium" data-section="report">      <span>📈</span> Trend Report</button>
+    </nav>
+
+  </aside>
+
+  <!-- Main -->
+  <main class="flex-1 p-8 overflow-auto">
+
+    <!-- DASHBOARD -->
+    <div id="section-dashboard" class="section active">
+      <div class="mb-6">
+        <h2 class="serif text-3xl font-bold" style="color:var(--forest)">Dashboard</h2>
+        <p class="text-gray-500 text-sm mt-1">Overview of your plantation activity</p>
+      </div>
+      <div class="grid grid-cols-2 gap-4 mb-8" id="stats-grid"></div>
+      <div class="grid grid-cols-2 gap-6">
+        <div class="card p-5">
+          <h3 class="serif font-bold text-lg mb-4" style="color:var(--forest)">Recent Harvests</h3>
+          <div id="recent-harvests-list"></div>
+        </div>
+        <div class="card p-5">
+          <h3 class="serif font-bold text-lg mb-4" style="color:var(--forest)">Upcoming Fertilizer Applications</h3>
+          <div id="upcoming-fert-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HARVESTS -->
+    <div id="section-harvests" class="section">
+      <div class="flex justify-between items-center mb-6">
+        <div>
+          <h2 class="serif text-3xl font-bold" style="color:var(--forest)">Harvest Log</h2>
+          <p class="text-gray-500 text-sm mt-1">Record daily rubber &amp; spice harvests</p>
+        </div>
+        <button onclick="openHarvestModal()" class="btn-primary px-5 py-2.5 rounded-xl text-sm font-semibold">+ Log Harvest</button>
+      </div>
+      <div class="card p-4 mb-4 flex gap-3">
+        <select id="filter-harvest-crop" onchange="loadHarvests()" class="w-48">
+          <option value="">All Crops</option>
+          <option value="rubber">Rubber</option>
+          <option value="cardamom">Cardamom</option>
+          <option value="black_pepper">Black Pepper</option>
+          <option value="turmeric">Turmeric</option>
+          <option value="ginger">Ginger</option>
+          <option value="nutmeg">Nutmeg</option>
+          <option value="clove">Clove</option>
+        </select>
+      </div>
+      <div class="card overflow-hidden">
+        <table>
+          <thead><tr><th>Date</th><th>Crop</th><th>Grade</th><th>Quantity (kg)</th><th>Notes</th><th>Actions</th></tr></thead>
+          <tbody id="harvests-tbody"><tr><td colspan="6" class="text-center text-gray-400 py-6">Loading...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- SALES -->
+    <div id="section-sales" class="section">
+      <div class="flex justify-between items-center mb-6">
+        <div>
+          <h2 class="serif text-3xl font-bold" style="color:var(--forest)">Sales Records</h2>
+          <p class="text-gray-500 text-sm mt-1">Track sales to dealers &amp; market prices</p>
+        </div>
+        <button onclick="openSaleModal()" class="btn-primary px-5 py-2.5 rounded-xl text-sm font-semibold">+ Record Sale</button>
+      </div>
+      <div class="card overflow-hidden">
+        <table>
+          <thead><tr><th>Date</th><th>Crop</th><th>Grade</th><th>Qty (kg)</th><th>Price/kg (₹)</th><th>Total (₹)</th><th>Dealer</th><th>Actions</th></tr></thead>
+          <tbody id="sales-tbody"><tr><td colspan="8" class="text-center text-gray-400 py-6">Loading...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- FERTILIZERS -->
+    <div id="section-fertilizers" class="section">
+      <div class="flex justify-between items-center mb-6">
+        <div>
+          <h2 class="serif text-3xl font-bold" style="color:var(--forest)">Fertilizer Schedule</h2>
+          <p class="text-gray-500 text-sm mt-1">Track application schedules and inputs</p>
+        </div>
+        <button onclick="openFertModal()" class="btn-primary px-5 py-2.5 rounded-xl text-sm font-semibold">+ Log Application</button>
+      </div>
+      <div class="card overflow-hidden">
+        <table>
+          <thead><tr><th>Date</th><th>Crop</th><th>Fertilizer</th><th>Qty (kg)</th><th>Area (acres)</th><th>Next Scheduled</th><th>Notes</th><th>Actions</th></tr></thead>
+          <tbody id="fertilizers-tbody"><tr><td colspan="8" class="text-center text-gray-400 py-6">Loading...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- REPORT -->
+    <div id="section-report" class="section">
+      <div class="mb-6">
+        <h2 class="serif text-3xl font-bold" style="color:var(--forest)">Harvest Trend Report</h2>
+      </div>
+      <div class="grid grid-cols-2 gap-6 mb-6">
+        <div class="card p-5">
+          <h3 class="serif font-semibold text-lg mb-4" style="color:var(--forest)">Monthly Harvest (kg)</h3>
+          <canvas id="harvestChart" height="220"></canvas>
+        </div>
+        <div class="card p-5">
+          <h3 class="serif font-semibold text-lg mb-4" style="color:var(--forest)">Avg Price by Grade (₹/kg)</h3>
+          <canvas id="priceChart" height="220"></canvas>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-6">
+        <div class="card p-5">
+          <h3 class="serif font-semibold text-base mb-3" style="color:var(--forest)">Monthly Breakdown</h3>
+          <table><thead><tr><th>Month</th><th>Crop</th><th>Total (kg)</th></tr></thead>
+          <tbody id="monthly-tbody"></tbody></table>
+        </div>
+        <div class="card p-5">
+          <h3 class="serif font-semibold text-base mb-3" style="color:var(--forest)">Avg Market Prices by Grade</h3>
+          <table><thead><tr><th>Crop</th><th>Grade</th><th>Avg ₹/kg</th></tr></thead>
+          <tbody id="prices-tbody"></tbody></table>
+        </div>
+      </div>
+      
+    </div>
+
+  </main>
+</div>
+
+<!-- HARVEST MODAL -->
+<div id="harvest-modal" class="modal-bg" style="display:none">
+  <div class="modal">
+    <div class="flex justify-between items-center mb-5">
+      <h3 class="serif font-bold text-xl" style="color:var(--forest)" id="harvest-modal-title">Log Harvest</h3>
+      <button onclick="closeModal('harvest-modal')" class="text-gray-400 hover:text-gray-600 text-xl leading-none">✕</button>
+    </div>
+    <form id="harvest-form" class="space-y-4">
+      <input type="hidden" id="harvest-id" />
+      <div class="grid grid-cols-2 gap-4">
+        <div><label class="text-sm font-medium text-gray-700 block mb-1">Date *</label><input type="date" id="h-date" required /></div>
+        <div><label class="text-sm font-medium text-gray-700 block mb-1">Crop Type *</label>
+          <select id="h-crop" required>
+            <option value="">Select crop</option>
+            <option value="rubber">Rubber</option>
+            <option value="cardamom">Cardamom</option>
+            <option value="black_pepper">Black Pepper</option>
+            <option value="turmeric">Turmeric</option>
+            <option value="ginger">Ginger</option>
+            <option value="nutmeg">Nutmeg</option>
+            <option value="clove">Clove</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div><label class="text-sm font-medium text-gray-700 block mb-1">Grade *</label><select id="h-grade" required><option value="">Select crop first</option></select></div>
+        <div><label class="text-sm font-medium text-gray-700 block mb-1">Quantity (kg) *</label><input type="number" id="h-qty" step="0.01" min="0" required placeholder="0.00" /></div>
+      </div>
+      <div><label class="text-sm font-medium text-gray-700 block mb-1">Notes</label><input type="text" id="h-notes" placeholder="Optional..." /></div>
+      <div class="flex gap-3 pt-2">
+        <button type="submit" class="btn-primary px-6 py-2 rounded-lg text-sm font-semibold flex-1">Save Harvest</button>
+        <button type="button" onclick="closeModal('harvest-modal')" class="px-6 py-2 rounded-lg text-sm font-semibold border border-gray-200 flex-1">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- SALE MODAL -->
+<div id="sale-modal" class="modal-bg" style="display:none">
+  <div class="modal">
+    <div class="flex justify-between items-center mb-5">
+      <h3 class="serif font-bold text-xl" style="color:var(--forest)" id="sale-modal-title">Record Sale</h3>
+      <button onclick="closeModal('sale-modal')" class="text-gray-400 hover:text-gray-600 text-xl leading-none">✕</button>
+    </div>
+    <form id="sale-form" class="space-y-4">
+      <input type="hidden" id="sale-id" />
+      <div class="grid grid-cols-2 gap-4">
+        <div><label class="text-sm font-medium text-gray-700 block mb-1">Date *</label><input type="date" id="s-date" required /></div>
+        <div><label class="text-sm font-medium text-gray-700 block mb-1">Crop Type *</label>
+          <select id="s-crop" required>
+            <option value="">Select crop</option>
+            <option value="rubber">Rubber</option>
+            <option value="cardamom">Cardamom</option>
+            <option value="black_pepper">Black Pepper</option>
+            <option value="turmeric">Turmeric</option>
+            <option value="ginger">Ginger</option>
+            <option value="nutmeg">Nutmeg</option>
+            <option value="clove">Clove</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div><label class="text-sm font-medium text-gray-700 block mb-1">Grade *</label><select id="s-grade" required><option value="">Select crop first</option></select></div>
+        <div><label class="text-sm font-medium text-gray-700 block mb-1">Quantity (kg) *</label><input type="number" id="s-qty" step="0.01" min="0" required placeholder="0.00" /></div>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div><label class="text-sm font-medium text-gray-700 block mb-1">Price per kg (₹) *</label><input type="number" id="s-price" step="0.01" min="0" required placeholder="0.00" /></div>
+        <div><label class="text-sm font-medium text-gray-700 block mb-1">Dealer *</label><input type="text" id="s-dealer" required placeholder="Dealer name" /></div>
+      </div>
+      <div class="flex gap-3 pt-2">
+        <button type="submit" class="btn-primary px-6 py-2 rounded-lg text-sm font-semibold flex-1">Save Sale</button>
+        <button type="button" onclick="closeModal('sale-modal')" class="px-6 py-2 rounded-lg text-sm font-semibold border border-gray-200 flex-1">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- FERTILIZER MODAL -->
+<div id="fert-modal" class="modal-bg" style="display:none">
+  <div class="modal">
+    <div class="flex justify-between items-center mb-5">
+      <h3 class="serif font-bold text-xl" style="color:var(--forest)" id="fert-modal-title">Log Fertilizer Application</h3>
+      <button onclick="closeModal('fert-modal')" class="text-gray-400 hover:text-gray-600 text-xl leading-none">✕</button>
+    </div>
+    <form id="fert-form" class="space-y-4">
+      <input type="hidden" id="fert-id" />
+      <div class="grid grid-cols-2 gap-4">
+        <div><label class="text-sm font-medium text-gray-700 block mb-1">Date *</label><input type="date" id="f-date" required /></div>
+        <div><label class="text-sm font-medium text-gray-700 block mb-1">Crop *</label>
+          <select id="f-crop" required>
+            <option value="">Select crop</option>
+            <option value="rubber">Rubber</option>
+            <option value="cardamom">Cardamom</option>
+            <option value="black_pepper">Black Pepper</option>
+            <option value="turmeric">Turmeric</option>
+            <option value="ginger">Ginger</option>
+            <option value="nutmeg">Nutmeg</option>
+            <option value="clove">Clove</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div><label class="text-sm font-medium text-gray-700 block mb-1">Fertilizer Name *</label><input type="text" id="f-name" required placeholder="e.g. Urea, NPK 15-15-15" /></div>
+        <div><label class="text-sm font-medium text-gray-700 block mb-1">Quantity (kg) *</label><input type="number" id="f-qty" step="0.01" min="0" required placeholder="0.00" /></div>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div><label class="text-sm font-medium text-gray-700 block mb-1">Area (acres)</label><input type="number" id="f-area" step="0.01" min="0" placeholder="0.00" /></div>
+        <div><label class="text-sm font-medium text-gray-700 block mb-1">Next Scheduled</label><input type="date" id="f-next" /></div>
+      </div>
+      <div><label class="text-sm font-medium text-gray-700 block mb-1">Notes</label><input type="text" id="f-notes" placeholder="Optional..." /></div>
+      <div class="flex gap-3 pt-2">
+        <button type="submit" class="btn-primary px-6 py-2 rounded-lg text-sm font-semibold flex-1">Save</button>
+        <button type="button" onclick="closeModal('fert-modal')" class="px-6 py-2 rounded-lg text-sm font-semibold border border-gray-200 flex-1">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+// ── Constants ──────────────────────────────────────────────────────────────
+const GRADES = {
+  rubber:['RSS1','RSS2','RSS3','RSS4','Lump'],
+  cardamom:['Extra Bold','Bold','Medium','Small'],
+  black_pepper:['Garbled','Ungarbled','Green'],
+  turmeric:['Finger','Bulb'], ginger:['Fresh','Dried'],
+  nutmeg:['A','B','C'], clove:['Premium','Standard']
+};
+const CROP_COLORS = {
+  rubber:'#2d6a4f', cardamom:'#9c27b0', black_pepper:'#e91e63',
+  nutmeg:'#ff9800', clove:'#2196f3', turmeric:'#ffc107', ginger:'#ff5722'
+};
+const CROP_LABELS = {
+  rubber:'Rubber', cardamom:'Cardamom', black_pepper:'Black Pepper',
+  turmeric:'Turmeric', ginger:'Ginger', nutmeg:'Nutmeg', clove:'Clove'
+};
+const BADGE_CLASS = {
+  rubber:'badge-rubber', cardamom:'badge-cardamom', black_pepper:'badge-pepper',
+  turmeric:'badge-turmeric', ginger:'badge-ginger', nutmeg:'badge-nutmeg', clove:'badge-clove'
+};
+
+// In-memory record cache so we can look up by _id for edit without JSON-in-onclick
+let _harvests = [], _sales = [], _ferts = [];
+let harvestChart = null, priceChart = null;
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+function cropBadge(crop) {
+  return `<span class="badge ${BADGE_CLASS[crop]||'badge-rubber'}">${CROP_LABELS[crop]||crop}</span>`;
+}
+function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+function openModal(id)  { document.getElementById(id).style.display = 'flex'; }
+function setGrades(selectId, crop) {
+  const sel = document.getElementById(selectId);
+  sel.innerHTML = (GRADES[crop]||[]).map(g=>`<option value="${g}">${g}</option>`).join('') || '<option value="">N/A</option>';
+}
+function today() { return new Date().toISOString().slice(0,10); }
+
+// ── Navigation ─────────────────────────────────────────────────────────────
+function showSection(name) {
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('section-'+name).classList.add('active');
+  document.querySelector(`[data-section="${name}"]`).classList.add('active');
+  if (name==='dashboard')   loadDashboard();
+  if (name==='harvests')    loadHarvests();
+  if (name==='sales')       loadSales();
+  if (name==='fertilizers') loadFertilizers();
+  if (name==='report')      loadReport();
+}
+
+// ── Dashboard ──────────────────────────────────────────────────────────────
+async function loadDashboard() {
+  try {
+    const stats = await fetch('/api/stats').then(r=>r.json());
+    document.getElementById('stats-grid').innerHTML = `
+      <div class="card p-5" style="border-left:4px solid var(--moss)">
+        <p class="text-xs text-gray-500 uppercase tracking-wide mb-1">Total Harvests</p>
+        <p class="serif text-3xl font-bold" style="color:var(--forest)">${stats.total_harvests}</p>
+      </div>
+      <div class="card p-5" style="border-left:4px solid #9c27b0">
+        <p class="text-xs text-gray-500 uppercase tracking-wide mb-1">Total Sales</p>
+        <p class="serif text-3xl font-bold" style="color:#7b1fa2">${stats.total_sales}</p>
+      </div>
+      <div class="card p-5" style="border-left:4px solid var(--amber)">
+        <p class="text-xs text-gray-500 uppercase tracking-wide mb-1">Total Harvest Volume</p>
+        <p class="serif text-3xl font-bold" style="color:var(--bark)">${stats.total_harvest_kg.toLocaleString()} kg</p>
+      </div>
+      <div class="card p-5" style="border-left:4px solid var(--spice)">
+        <p class="text-xs text-gray-500 uppercase tracking-wide mb-1">Total Revenue</p>
+        <p class="serif text-3xl font-bold" style="color:var(--spice)">₹${stats.total_revenue.toLocaleString()}</p>
+      </div>`;
+
+    const harvests = await fetch('/api/harvests').then(r=>r.json());
+    const recent = harvests.slice(0,5);
+    document.getElementById('recent-harvests-list').innerHTML = recent.length
+      ? recent.map(h=>`
+          <div class="flex justify-between items-center py-2 border-b border-gray-50 last:border-0">
+            <div class="flex items-center gap-2">${cropBadge(h.crop_type)} <span class="text-sm text-gray-500">${h.grade}</span></div>
+            <div class="text-right"><span class="font-semibold text-sm">${h.quantity_kg} kg</span><br><span class="text-xs text-gray-400">${h.date}</span></div>
+          </div>`).join('')
+      : '<p class="text-sm text-gray-400">No harvests logged yet.</p>';
+
+    const ferts = await fetch('/api/fertilizers').then(r=>r.json());
+    const upcoming = ferts.filter(f=>f.next_scheduled && f.next_scheduled >= today()).sort((a,b)=>a.next_scheduled.localeCompare(b.next_scheduled)).slice(0,5);
+    document.getElementById('upcoming-fert-list').innerHTML = upcoming.length
+      ? upcoming.map(f=>`
+          <div class="flex justify-between items-center py-2 border-b border-gray-50 last:border-0">
+            <div>${cropBadge(f.crop_type)} <span class="text-sm text-gray-600 ml-1">${f.fertilizer_name}</span></div>
+            <span class="text-xs font-semibold px-2 py-1 rounded-lg" style="background:#fef9c3;color:#854d0e">${f.next_scheduled}</span>
+          </div>`).join('')
+      : '<p class="text-sm text-gray-400">No upcoming applications scheduled.</p>';
+  } catch(e) { console.error('Dashboard error:', e); }
+}
+
+// ── Harvests ───────────────────────────────────────────────────────────────
+async function loadHarvests() {
+  try {
+    const crop = document.getElementById('filter-harvest-crop').value;
+    const data = await fetch('/api/harvests').then(r=>r.json());
+    _harvests = data; // cache for edit lookup
+    const rows = crop ? data.filter(h=>h.crop_type===crop) : data;
+    const tbody = document.getElementById('harvests-tbody');
+    if (!rows.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="text-center text-gray-400 py-8">No harvest records found.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = rows.map(h => {
+      const id = h._id;
+      return `<tr>
+        <td class="text-sm text-gray-600">${h.date}</td>
+        <td>${cropBadge(h.crop_type)}</td>
+        <td class="text-sm">${h.grade}</td>
+        <td class="font-semibold">${h.quantity_kg}</td>
+        <td class="text-sm text-gray-500">${h.notes || '—'}</td>
+        <td><div class="action-cell">
+          <button onclick="editHarvest('${id}')" class="btn-edit px-3 py-1 rounded text-xs font-medium">Edit</button>
+          <button onclick="deleteHarvest('${id}')" class="btn-danger px-3 py-1 rounded text-xs font-medium">Delete</button>
+        </div></td>
+      </tr>`;
+    }).join('');
+  } catch(e) { console.error('loadHarvests error:', e); }
+}
+
+function openHarvestModal(h = null) {
+  document.getElementById('harvest-id').value = h ? h._id : '';
+  document.getElementById('harvest-modal-title').textContent = h ? 'Edit Harvest' : 'Log Harvest';
+  document.getElementById('h-date').value = h ? h.date : today();
+  document.getElementById('h-crop').value = h ? h.crop_type : '';
+  if (h) { setGrades('h-grade', h.crop_type); setTimeout(()=>{ document.getElementById('h-grade').value = h.grade; }, 20); }
+  else { document.getElementById('h-grade').innerHTML = '<option value="">Select crop first</option>'; }
+  document.getElementById('h-qty').value   = h ? h.quantity_kg : '';
+  document.getElementById('h-notes').value = h ? (h.notes || '') : '';
+  openModal('harvest-modal');
+}
+
+function editHarvest(id) {
+  const h = _harvests.find(x => x._id === id);
+  if (h) openHarvestModal(h);
+}
+
+document.getElementById('h-crop').addEventListener('change', function() { setGrades('h-grade', this.value); });
+
+document.getElementById('harvest-form').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  const id = document.getElementById('harvest-id').value;
+  const data = {
+    date: document.getElementById('h-date').value,
+    crop_type: document.getElementById('h-crop').value,
+    grade: document.getElementById('h-grade').value,
+    quantity_kg: parseFloat(document.getElementById('h-qty').value),
+    notes: document.getElementById('h-notes').value,
+  };
+  const url = id ? `/api/harvests/${id}` : '/api/harvests';
+  await fetch(url, { method: id ? 'PUT' : 'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(data) });
+  closeModal('harvest-modal');
+  loadHarvests();
+  loadDashboard();
+});
+
+async function deleteHarvest(id) {
+  if (!confirm('Delete this harvest record?')) return;
+  await fetch(`/api/harvests/${id}`, { method: 'DELETE' });
+  loadHarvests();
+  loadDashboard();
+}
+
+// ── Sales ──────────────────────────────────────────────────────────────────
+async function loadSales() {
+  try {
+    const data = await fetch('/api/sales').then(r=>r.json());
+    _sales = data;
+    const tbody = document.getElementById('sales-tbody');
+    if (!data.length) {
+      tbody.innerHTML = '<tr><td colspan="8" class="text-center text-gray-400 py-8">No sales records found.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = data.map(s => `<tr>
+      <td class="text-sm text-gray-600">${s.date}</td>
+      <td>${cropBadge(s.crop_type)}</td>
+      <td class="text-sm">${s.grade}</td>
+      <td>${s.quantity_kg}</td>
+      <td>₹${s.price_per_kg}</td>
+      <td class="font-semibold text-green-700">₹${(s.quantity_kg * s.price_per_kg).toLocaleString('en-IN', {maximumFractionDigits:2})}</td>
+      <td class="text-sm text-gray-600">${s.dealer}</td>
+      <td><div class="action-cell">
+        <button onclick="editSale('${s._id}')" class="btn-edit px-3 py-1 rounded text-xs font-medium">Edit</button>
+        <button onclick="deleteSale('${s._id}')" class="btn-danger px-3 py-1 rounded text-xs font-medium">Delete</button>
+      </div></td>
+    </tr>`).join('');
+  } catch(e) { console.error('loadSales error:', e); }
+}
+
+function openSaleModal(s = null) {
+  document.getElementById('sale-id').value = s ? s._id : '';
+  document.getElementById('sale-modal-title').textContent = s ? 'Edit Sale' : 'Record Sale';
+  document.getElementById('s-date').value   = s ? s.date : today();
+  document.getElementById('s-crop').value   = s ? s.crop_type : '';
+  if (s) { setGrades('s-grade', s.crop_type); setTimeout(()=>{ document.getElementById('s-grade').value = s.grade; }, 20); }
+  else { document.getElementById('s-grade').innerHTML = '<option value="">Select crop first</option>'; }
+  document.getElementById('s-qty').value    = s ? s.quantity_kg : '';
+  document.getElementById('s-price').value  = s ? s.price_per_kg : '';
+  document.getElementById('s-dealer').value = s ? s.dealer : '';
+  openModal('sale-modal');
+}
+
+function editSale(id) {
+  const s = _sales.find(x => x._id === id);
+  if (s) openSaleModal(s);
+}
+
+document.getElementById('s-crop').addEventListener('change', function() { setGrades('s-grade', this.value); });
+
+document.getElementById('sale-form').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  const id = document.getElementById('sale-id').value;
+  const data = {
+    date: document.getElementById('s-date').value,
+    crop_type: document.getElementById('s-crop').value,
+    grade: document.getElementById('s-grade').value,
+    quantity_kg: parseFloat(document.getElementById('s-qty').value),
+    price_per_kg: parseFloat(document.getElementById('s-price').value),
+    dealer: document.getElementById('s-dealer').value,
+  };
+  const url = id ? `/api/sales/${id}` : '/api/sales';
+  await fetch(url, { method: id ? 'PUT' : 'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(data) });
+  closeModal('sale-modal');
+  loadSales();
+  loadDashboard();
+});
+
+async function deleteSale(id) {
+  if (!confirm('Delete this sale record?')) return;
+  await fetch(`/api/sales/${id}`, { method: 'DELETE' });
+  loadSales();
+  loadDashboard();
+}
+
+// ── Fertilizers ────────────────────────────────────────────────────────────
+async function loadFertilizers() {
+  try {
+    const data = await fetch('/api/fertilizers').then(r=>r.json());
+    _ferts = data;
+    const tbody = document.getElementById('fertilizers-tbody');
+    if (!data.length) {
+      tbody.innerHTML = '<tr><td colspan="8" class="text-center text-gray-400 py-8">No fertilizer records found.</td></tr>';
+      return;
+    }
+    const td = today();
+    tbody.innerHTML = data.map(f => {
+      const upcoming = f.next_scheduled && f.next_scheduled >= td;
+      const nextBadge = f.next_scheduled
+        ? `<span class="text-xs px-2 py-1 rounded-lg font-medium ${upcoming ? 'bg-yellow-100 text-yellow-800' : 'bg-gray-100 text-gray-500'}">${f.next_scheduled}</span>`
+        : '—';
+      return `<tr>
+        <td class="text-sm text-gray-600">${f.date}</td>
+        <td>${cropBadge(f.crop_type)}</td>
+        <td class="text-sm font-medium">${f.fertilizer_name}</td>
+        <td>${f.quantity_kg}</td>
+        <td>${f.area_acres != null ? f.area_acres : '—'}</td>
+        <td>${nextBadge}</td>
+        <td class="text-sm text-gray-500">${f.notes || '—'}</td>
+        <td><div class="action-cell">
+          <button onclick="editFert('${f._id}')" class="btn-edit px-3 py-1 rounded text-xs font-medium">Edit</button>
+          <button onclick="deleteFert('${f._id}')" class="btn-danger px-3 py-1 rounded text-xs font-medium">Delete</button>
+        </div></td>
+      </tr>`;
+    }).join('');
+  } catch(e) { console.error('loadFertilizers error:', e); }
+}
+
+function openFertModal(f = null) {
+  document.getElementById('fert-id').value   = f ? f._id : '';
+  document.getElementById('fert-modal-title').textContent = f ? 'Edit Application' : 'Log Fertilizer Application';
+  document.getElementById('f-date').value  = f ? f.date : today();
+  document.getElementById('f-crop').value  = f ? f.crop_type : '';
+  document.getElementById('f-name').value  = f ? f.fertilizer_name : '';
+  document.getElementById('f-qty').value   = f ? f.quantity_kg : '';
+  document.getElementById('f-area').value  = f && f.area_acres != null ? f.area_acres : '';
+  document.getElementById('f-next').value  = f ? (f.next_scheduled || '') : '';
+  document.getElementById('f-notes').value = f ? (f.notes || '') : '';
+  openModal('fert-modal');
+}
+
+function editFert(id) {
+  const f = _ferts.find(x => x._id === id);
+  if (f) openFertModal(f);
+}
+
+document.getElementById('fert-form').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  const id = document.getElementById('fert-id').value;
+  const areaVal = document.getElementById('f-area').value;
+  const data = {
+    date: document.getElementById('f-date').value,
+    crop_type: document.getElementById('f-crop').value,
+    fertilizer_name: document.getElementById('f-name').value,
+    quantity_kg: parseFloat(document.getElementById('f-qty').value),
+    area_acres: areaVal ? parseFloat(areaVal) : null,
+    next_scheduled: document.getElementById('f-next').value || null,
+    notes: document.getElementById('f-notes').value,
+  };
+  const url = id ? `/api/fertilizers/${id}` : '/api/fertilizers';
+  await fetch(url, { method: id ? 'PUT' : 'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(data) });
+  closeModal('fert-modal');
+  loadFertilizers();
+  loadDashboard();
+});
+
+async function deleteFert(id) {
+  if (!confirm('Delete this record?')) return;
+  await fetch(`/api/fertilizers/${id}`, { method: 'DELETE' });
+  loadFertilizers();
+  loadDashboard();
+}
+
+// ── Report ─────────────────────────────────────────────────────────────────
+async function loadReport() {
+  try {
+    const data = await fetch('/api/report/harvest-trend').then(r=>r.json());
+    const monthly = data.monthly_harvest || [];
+    const prices  = data.grade_avg_prices || [];
+
+    document.getElementById('monthly-tbody').innerHTML = monthly.length
+      ? monthly.map(r=>`<tr><td>${r.month}</td><td>${cropBadge(r.crop_type)}</td><td class="font-semibold">${r.total_qty} kg</td></tr>`).join('')
+      : '<tr><td colspan="3" class="text-gray-400 text-center py-4">No data</td></tr>';
+
+    document.getElementById('prices-tbody').innerHTML = prices.length
+      ? prices.map(r=>`<tr><td>${cropBadge(r.crop_type)}</td><td>${r.grade}</td><td class="font-semibold text-green-700">₹${r.avg_price}</td></tr>`).join('')
+      : '<tr><td colspan="3" class="text-gray-400 text-center py-4">No data</td></tr>';
+
+    // Chart 1 — stacked bar: monthly harvest
+    const months = [...new Set(monthly.map(r=>r.month))].sort();
+    const crops  = [...new Set(monthly.map(r=>r.crop_type))];
+    if (harvestChart) harvestChart.destroy();
+    harvestChart = new Chart(document.getElementById('harvestChart'), {
+      type: 'bar',
+      data: {
+        labels: months,
+        datasets: crops.map(crop => ({
+          label: CROP_LABELS[crop]||crop,
+          data: months.map(m => { const r=monthly.find(x=>x.month===m&&x.crop_type===crop); return r?r.total_qty:0; }),
+          backgroundColor: CROP_COLORS[crop]||'#999',
+          borderRadius: 3,
+        }))
+      },
+      options: { responsive:true, plugins:{legend:{position:'bottom',labels:{boxWidth:12,font:{size:11}}}}, scales:{x:{stacked:true},y:{stacked:true,title:{display:true,text:'kg'}}} }
+    });
+
+    // Chart 2 — horizontal bar: avg price per grade
+    if (priceChart) priceChart.destroy();
+    priceChart = new Chart(document.getElementById('priceChart'), {
+      type: 'bar',
+      data: {
+        labels: prices.map(p=>`${CROP_LABELS[p.crop_type]||p.crop_type} (${p.grade})`),
+        datasets: [{ label:'Avg ₹/kg', data: prices.map(p=>p.avg_price), backgroundColor: prices.map(p=>CROP_COLORS[p.crop_type]||'#999'), borderRadius:3 }]
+      },
+      options: { responsive:true, indexAxis:'y', plugins:{legend:{display:false}}, scales:{x:{title:{display:true,text:'₹ per kg'}}} }
+    });
+  } catch(e) { console.error('loadReport error:', e); }
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────
+loadDashboard();
+</script>
+</body>
+</html>
